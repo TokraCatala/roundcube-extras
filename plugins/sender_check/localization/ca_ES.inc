@@ -1,0 +1,36 @@
+<?php
+
+$labels['coma'] = ',';
+$labels['titol'] = 'Qui t\'escriu';
+$labels['verificat'] = 'Verificat';
+$labels['verificat_ajuda'] = 'Ve de debò de $domini. No vol dir que sigui de fiar: també un estafador pot tenir un domini seu.';
+$labels['noverificat'] = 'No s\'ha pogut verificar';
+$labels['noverificat_ajuda'] = 'El domini del remitent no firma els correus, o la firma no és bona. Si et demana diners o dades, confirma-ho per una altra via.';
+$labels['fals'] = 'Es fa passar per $qui';
+$labels['primer'] = 'Primer cop que t\'escriu';
+$labels['primeraqui'] = 'Et respon per primer cop';
+$labels['conegut1'] = 'T\'havia escrit 1 cop abans';
+$labels['conegut'] = 'T\'havia escrit $n cops abans';
+$labels['heuescrit'] = ', i tu li n\'has enviat $n';
+$labels['adreca'] = 'A la teva adreça $adreca';
+$labels['adreca_ajuda'] = 'Si aquí hi escriu algú a qui no la vas donar, és que ha sortit d\'on la vas deixar.';
+$labels['baixa'] = 'Dona\'t de baixa';
+$labels['baixa_ajuda'] = 'Obre la pàgina del butlletí per deixar de rebre\'l';
+$labels['spam_punts'] = 'És a Spam: l\'antispam li ha posat $punts punts, i en calen $calen.';
+$labels['spam_fals'] = 'És a Spam perquè no és qui diu.';
+$labels['spam_teu'] = 'L\'antispam no l\'hi va posar: va ser un filtre teu, o l\'hi vas moure tu.';
+$labels['m_domini'] = 'El domini que hi surt diu que no l\'ha enviat.';
+$labels['m_estrenat'] = 'Ve d\'un domini, o hi enllaça, estrenat fa menys d\'un dia.';
+$labels['m_robat'] = 'L\'ha enviat un ordinador que fa servir comptes robats.';
+$labels['m_phishing'] = 'Té l\'aspecte d\'una estafa per robar contrasenyes.';
+$labels['m_bayes'] = 'S\'assembla als que has marcat com a brossa.';
+$labels['m_enllac'] = 'Porta un enllaç a una web de mala fama.';
+$labels['m_llista'] = 'El servidor que l\'envia és en una llista negra.';
+$labels['m_firma'] = 'El domini no reconeix el servidor que l\'envia.';
+$labels['m_respostes'] = 'Si contestes, la resposta va a una altra adreça.';
+$labels['m_cripto'] = 'Parla de criptomonedes.';
+$labels['m_diners'] = 'Parla de molts diners.';
+$labels['m_tld'] = 'Ve d\'una terminació de domini molt usada per a brossa.';
+$labels['m_imatge'] = 'És gairebé només una imatge.';
+$labels['m_majuscules'] = 'L\'assumpte és tot en majúscules.';
+$labels['m_servidor'] = 'El servidor que l\'envia no s\'identifica bé.';

@@ -1,0 +1,15 @@
+[Unit]
+Description=Calendar %i: the webmail says there is something to save
+
+[Socket]
+ListenStream=/run/dav-agenda-%i.sock
+SocketUser=root
+# the group of the web user: install.sh writes it here
+SocketGroup=@WEBGROUP@
+SocketMode=0660
+Accept=no
+TriggerLimitIntervalSec=10
+TriggerLimitBurst=60
+
+[Install]
+WantedBy=sockets.target

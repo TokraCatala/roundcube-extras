@@ -1,0 +1,36 @@
+<?php
+
+$labels['coma'] = ',';
+$labels['titol'] = 'Quién te escribe';
+$labels['verificat'] = 'Verificado';
+$labels['verificat_ajuda'] = 'Viene de verdad de $domini. No quiere decir que sea de fiar: un estafador también puede tener un dominio propio.';
+$labels['noverificat'] = 'No se ha podido verificar';
+$labels['noverificat_ajuda'] = 'El dominio del remitente no firma sus correos, o la firma no es buena. Si te pide dinero o datos, confírmalo por otra vía.';
+$labels['fals'] = 'Se hace pasar por $qui';
+$labels['primer'] = 'Primera vez que te escribe';
+$labels['primeraqui'] = 'Te responde por primera vez';
+$labels['conegut1'] = 'Te había escrito 1 vez antes';
+$labels['conegut'] = 'Te había escrito $n veces antes';
+$labels['heuescrit'] = ', y tú le has enviado $n';
+$labels['adreca'] = 'A tu dirección $adreca';
+$labels['adreca_ajuda'] = 'Si aquí te escribe alguien a quien no se la diste, es que ha salido de donde la dejaste.';
+$labels['baixa'] = 'Darse de baja';
+$labels['baixa_ajuda'] = 'Abre la página del boletín para dejar de recibirlo';
+$labels['spam_punts'] = 'Está en Spam: el antispam le ha puesto $punts puntos, y hacen falta $calen.';
+$labels['spam_fals'] = 'Está en Spam porque no es quien dice ser.';
+$labels['spam_teu'] = 'El antispam no lo puso aquí: fue un filtro tuyo, o lo moviste tú.';
+$labels['m_domini'] = 'El dominio que aparece dice que no lo ha enviado.';
+$labels['m_estrenat'] = 'Viene de un dominio, o enlaza a uno, estrenado hace menos de un día.';
+$labels['m_robat'] = 'Lo ha enviado un ordenador que usa cuentas robadas.';
+$labels['m_phishing'] = 'Tiene aspecto de estafa para robar contraseñas.';
+$labels['m_bayes'] = 'Se parece a los que has marcado como basura.';
+$labels['m_enllac'] = 'Lleva un enlace a una web de mala fama.';
+$labels['m_llista'] = 'El servidor que lo envía está en una lista negra.';
+$labels['m_firma'] = 'El dominio no reconoce al servidor que lo envía.';
+$labels['m_respostes'] = 'Si contestas, la respuesta va a otra dirección.';
+$labels['m_cripto'] = 'Habla de criptomonedas.';
+$labels['m_diners'] = 'Habla de mucho dinero.';
+$labels['m_tld'] = 'Viene de una terminación de dominio muy usada para basura.';
+$labels['m_imatge'] = 'Es casi solo una imagen.';
+$labels['m_majuscules'] = 'El asunto está todo en mayúsculas.';
+$labels['m_servidor'] = 'El servidor que lo envía no se identifica bien.';

@@ -1,0 +1,10 @@
+[Unit]
+Description=Calendar %i: every ten minutes, with the calendar server
+
+[Timer]
+OnCalendar=*-*-* *:3/10:40
+AccuracySec=20s
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

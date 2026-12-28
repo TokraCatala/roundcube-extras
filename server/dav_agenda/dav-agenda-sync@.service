@@ -1,0 +1,40 @@
+# As a user of its own that can do nothing else. Only this one is given the password of the calendar server
+[Unit]
+Description=Calendar %i: webmail and calendar server
+After=mariadb.service network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=dav-agenda
+Group=dav-agenda
+Environment=DAV_AGENDA_CONFIG=/etc/dav-agenda/%i/config.json
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/dav-agenda/sync.py --sinc
+LoadCredential=key:/etc/dav-agenda/%i/key
+TimeoutStartSec=600
+Nice=5
+MemoryMax=400M
+LogLevelMax=notice
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+NoExecPaths=/home /tmp /var/tmp /dev/shm /run

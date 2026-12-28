@@ -1,0 +1,309 @@
+#!/usr/bin/python3
+"""dav-agenda 1.0 — connects a Roundcube user with a CalDAV/CardDAV account, and says how it goes (dav_agenda plugin). Run it as root
+
+  dav-agenda connect            asks for everything it needs, tries it, and only then saves it
+  dav-agenda status [NAME]      how each account goes
+  dav-agenda sync NAME          does it now, and says what happened
+  dav-agenda books NAME [N]     the address books of the account; with a number, uses that one
+  dav-agenda log NAME           what it had to decide by itself: conflicts, deletions, events it did not understand
+  dav-agenda disconnect NAME    the calendar disappears from the webmail. The contacts stay. Nothing is touched on the server
+
+connect also takes the answers as options, for scripts: --name --user --url [--contacts-url] --login [--zone], and the password from standard
+input. The password is never an option: any program could see it.
+License: GPL-3.0-or-later
+"""
+import argparse, getpass, grp, json, os, re, shutil, subprocess, sys, tempfile, time
+from urllib.parse import urlsplit
+ETC = '/etc/dav-agenda'
+LIB = '/usr/local/lib/dav-agenda'
+WHO = 'dav-agenda'
+TABLES = 'calendaris objectes dies cua contactes notes dades'.split()
+WHY = {'offline': 'The server does not answer at this address.', 'password': 'The server rejects this login or password.', 'certificate': 'The certificate of this address is not valid, or it is for another name.',
+       'forbidden': 'The server answers, but it does not let this machine in.', 'address': 'There is no calendar server at this address.', 'empty': 'It logs in, but this account has no calendar and no address book.', 'other': 'The server gave an answer that makes no sense.'}
+os.environ.update(LC_ALL='C.UTF-8', PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin')
+os.umask(0o077)
+
+
+class Stop(Exception):
+    pass
+
+
+def run(*a, data=None, t=120):
+    return subprocess.run(a, capture_output=True, text=True, errors='replace', timeout=t, input=data, **({} if data is not None else {'stdin': subprocess.DEVNULL}))
+
+
+def sql(db, q):
+    """Rows as dictionaries: every query returns JSON_OBJECT(...). The query goes in through standard input"""
+    r = run('mariadb', db, '-N', '-B', '--raw', data=q)
+    if r.returncode:
+        raise Stop('The database says: ' + r.stderr.strip()[:300])
+    L = []
+    for x in r.stdout.splitlines():
+        try:
+            L.append(json.loads(x))
+        except ValueError:
+            pass
+    return L
+
+
+def quote(s):
+    """A text for SQL, in hexadecimal: nothing in it can be read as SQL"""
+    return "CONVERT(X'%s' USING utf8mb4)" % s.encode().hex()
+
+
+def site():
+    try:
+        with open(ETC + '/site.json') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        raise Stop('dav_agenda is not installed on this server: run install.sh first')
+
+
+def conf(name):
+    if not re.fullmatch(r'[a-z0-9]{1,20}', name):
+        raise Stop('A name has only small letters and numbers, 20 at most')
+    try:
+        with open('%s/%s/config.json' % (ETC, name)) as f:
+            return json.load(f)
+    except OSError:
+        raise Stop('There is no account called %s. See: dav-agenda status' % name)
+
+
+def names():
+    try:
+        return sorted(x for x in os.listdir(ETC) if os.path.isfile('%s/%s/config.json' % (ETC, x)))
+    except OSError:
+        return []
+
+
+def units(name):
+    return ['dav-agenda@%s.socket' % name, 'dav-agenda-sync@%s.timer' % name]
+
+
+def write(path, text, mode, gid):
+    fd = os.open(path + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.chown(path + '.new', 0, gid)
+    os.chmod(path + '.new', mode)
+    os.replace(path + '.new', path)
+
+
+def attempt(c, key):
+    """What the account has, tried as the same user and with the same limits as the real thing. Saves nothing"""
+    g = grp.getgrnam(WHO).gr_gid
+    d = tempfile.mkdtemp(prefix='dav-agenda-', dir='/run')
+    try:
+        os.chown(d, 0, g)
+        os.chmod(d, 0o750)
+        write(d + '/config.json', json.dumps(c), 0o640, g)
+        write(d + '/key', key, 0o600, 0)
+        P = ['User=' + WHO, 'Group=' + WHO, 'LoadCredential=key:%s/key' % d, 'ProtectSystem=strict', 'ProtectHome=yes', 'PrivateTmp=yes', 'NoNewPrivileges=yes', 'CapabilityBoundingSet=', 'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6', 'RuntimeMaxSec=90']
+        r = run('systemd-run', '--quiet', '--collect', '--wait', '--pipe', '-E', 'DAV_AGENDA_CONFIG=%s/config.json' % d, *[x for p in P for x in ('-p', p)], '/usr/bin/python3', '-IB', LIB + '/sync.py', '--prova')
+        try:
+            return json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return dict(que='other', text=(r.stderr.strip().splitlines() or [''])[-1][:200])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def url(a):
+    """https://name[:port][/path]. Plain http only inside this same machine"""
+    a = re.sub(r'\s', '', a or '')
+    a = a if re.match(r'(?i)https?://', a) else 'https://' + a
+    u = urlsplit(a)
+    try:
+        port = u.port
+    except ValueError:
+        port = -1
+    if not u.hostname or u.username or u.query or u.fragment or port == -1 or not re.fullmatch(r'[\w.:-]{1,253}', u.hostname) or not re.fullmatch(r'(/[\w.@~%+-]*)*', u.path):
+        raise Stop('This is not an address like https://cloud.example.com/remote.php/dav')
+    if u.scheme != 'https' and u.hostname not in ('localhost', '127.0.0.1', '::1'):
+        raise Stop('It must start with https://: the password would travel in the clear')
+    return a.rstrip('/') + '/'
+
+
+def ask(value, text, default=''):
+    if value:
+        return value
+    if not sys.stdin.isatty():
+        raise Stop('Missing: ' + text)
+    return input('%s%s: ' % (text, ' [%s]' % default if default else '')).strip() or default
+
+
+def connect(o):
+    s = site()
+    db = s['db']
+    user = ask(o.user, 'Roundcube user, as it logs in (user@example.com)')
+    R = sql(db, 'SELECT JSON_OBJECT("i",user_id,"u",username) FROM `%s` WHERE username=%s' % (s['users'], quote(user)))
+    if not R:
+        raise Stop('%s has never logged in to this Roundcube: log in once and try again' % user)
+    if len(R) > 1:
+        raise Stop('There is more than one Roundcube user called %s (on different IMAP servers)' % user)
+    uid = int(R[0]['i'])
+    was = sql(db, 'SELECT JSON_OBJECT("n",name) FROM dav_agenda_accounts WHERE user_id=%d' % uid)
+    name = was[0]['n'] if was else ask(o.name, 'A short name for this account', re.sub(r'[^a-z0-9]', '', user.split('@')[0].lower())[:20] or 'home').lower()
+    if not re.fullmatch(r'[a-z0-9]{1,20}', name):
+        raise Stop('A name has only small letters and numbers, 20 at most')
+    if not was and (name in names() or sql(db, 'SELECT JSON_OBJECT("n",name) FROM dav_agenda_accounts WHERE name=%s' % quote(name))):
+        raise Stop('There is already an account called %s' % name)
+    old = {}
+    if was and name in names():
+        old = conf(name)
+    cal = url(ask(o.url, 'Address of the calendar server', old.get('calendaris', '')))
+    con = url(o.contacts_url) if o.contacts_url else (old.get('contactes') if old.get('calendaris') == cal and old.get('contactes') else cal)
+    login = ask(o.login, 'Login on that server', old.get('usuari', ''))
+    if not re.fullmatch(r'[^\s:\x00-\x1f]{1,128}', login):
+        raise Stop('That login is not valid')
+    key = getpass.getpass('Password on that server (better one made just for this): ') if sys.stdin.isatty() else sys.stdin.readline().rstrip('\r\n')
+    if not 1 <= len(key) <= 500:
+        raise Stop('The password is missing')
+    zone = o.zone or old.get('zona') or (run('timedatectl', 'show', '-p', 'Timezone', '--value').stdout.strip() or 'UTC')
+    try:
+        from zoneinfo import ZoneInfo
+        ZoneInfo(zone)
+    except Exception:
+        raise Stop('Unknown time zone: %s' % zone)
+    c = dict(bd=db, prefix='dav_agenda_%s_' % name, contacts=s['contacts'], socket=s['socket'], calendaris=cal, contactes=con, usuari=login, usuari_webmail=uid, zona=zone, hora=int(time.time()),
+             llibreta=old.get('llibreta', '') if old.get('usuari') == login and old.get('contactes') == con else '')
+    print('Trying it…')
+    r = attempt(c, key)
+    if 'que' in r:
+        raise Stop(WHY.get(r['que'], WHY['other']) + (' (%s)' % r['text'] if r.get('text') and r['text'] != r['que'] else '') + ' Nothing has been saved.')
+    for x in r.get('cal', []):
+        print('  calendar      %-30s %5d events%s' % (x['nom'], x['n'], '' if x['escriu'] else '   read-only'))
+    for x in r.get('con', []):
+        print('  address book  %-30s %5d contacts%s' % (x['nom'], x['n'], '' if x['escriu'] else '   read-only'))
+    with open(LIB + '/tables.sql') as f, open(LIB + '/grants.sql') as g:
+        q = f.read() + g.read()
+    r = run('mariadb', db, data=q.replace('@@', c['prefix']).replace('@C@', '`%s`' % s['contacts']))
+    if r.returncode:
+        raise Stop('The database says: ' + r.stderr.strip()[:300])
+    gid = grp.getgrnam(WHO).gr_gid
+    d = '%s/%s' % (ETC, name)
+    os.makedirs(d, exist_ok=True)
+    os.chown(d, 0, gid)
+    os.chmod(d, 0o750)
+    write(d + '/key', key, 0o600, 0)
+    write(d + '/config.json', json.dumps(c, indent=1, sort_keys=True), 0o640, gid)
+    sql(db, 'REPLACE INTO dav_agenda_accounts (user_id, name, zone) VALUES (%d, %s, %s)' % (uid, quote(name), quote(zone)))
+    r = run('systemctl', 'enable', '--now', *units(name))
+    if r.returncode:
+        raise Stop('The tasks could not be started: ' + r.stderr.strip()[:200])
+    print('Connected. First synchronisation…')
+    sync(name)
+    print('%s will see the calendar the next time a page of the webmail is loaded' % user)
+
+
+def data(c):
+    return {x['k']: json.loads(x['v'] or 'null') for x in sql(c['bd'], 'SELECT JSON_OBJECT("k",k,"v",v) FROM %sdades' % c['prefix'])}
+
+
+def when(t):
+    return time.strftime('%Y-%m-%d %H:%M', time.localtime(t)) if t else 'never'
+
+
+def how(name):
+    c = conf(name)
+    d = data(c)
+    e = d.get('estat') or {}
+    n = e.get('n') or {}
+    print('%s — %s, as %s' % (name, c['calendaris'], c['usuari']))
+    off = [u for u in units(name) if run('systemctl', 'is-active', u).stdout.strip() != 'active']
+    if off:
+        print('  STOPPED: %s' % ', '.join(off))
+    q = e.get('que')
+    print('  %s' % ('in sync, %s' % when(e.get('be')) if e and not q else 'waiting for the first time' if not e else '%s%s Last good one: %s' % (WHY.get(q, WHY['other']), ' (%s)' % e['text'] if e.get('text') and q == 'other' else '', when(e.get('be')))))
+    print('  %d calendars, %d events, %d to upload, %d contacts in “%s”' % (n.get('calendaris', 0), n.get('cites', 0), n.get('per_pujar', 0), (d.get('llibreta') or {}).get('n', 0), (d.get('llibreta') or {}).get('nom', '-')))
+    if (d.get('retingut_cal') or {}).get('n') or (d.get('retingut_con') or {}).get('n'):
+        print('  Many things disappeared at once. Nothing was deleted: the webmail is asking the user what to do')
+    return 1 if off or q and q != 'offline' else 0
+
+
+def sync(name):
+    conf(name)
+    run('systemctl', 'start', 'dav-agenda-sync@%s.service' % name, t=700)
+    return how(name)
+
+
+def books(name, k):
+    c = conf(name)
+    L = data(c).get('llibretes') or []
+    if not L:
+        raise Stop('No address book yet. Try: dav-agenda sync %s' % name)
+    if k is None:
+        now = (data(c).get('llibreta') or {}).get('href')
+        for i, x in enumerate(L, 1):
+            print('%s %d  %s%s' % ('*' if x['href'] == now else ' ', i, x['nom'], '' if x['escriu'] else '   read-only'))
+        return 0
+    if not 1 <= k <= len(L):
+        raise Stop('There is no address book number %d' % k)
+    c['llibreta'] = L[k - 1]['href']
+    write('%s/%s/config.json' % (ETC, name), json.dumps(c, indent=1, sort_keys=True), 0o640, grp.getgrnam(WHO).gr_gid)
+    return sync(name)
+
+
+def log(name):
+    c = conf(name)
+    for x in sql(c['bd'], 'SELECT JSON_OBJECT("q",quan,"k",que,"t",text) FROM %snotes ORDER BY id DESC LIMIT 100' % c['prefix']):
+        print('%s  %-9s %s' % (when(x['q']), x['k'], re.sub(r'[\x00-\x1f\x7f]', ' ', x['t'])))
+    return 0
+
+
+def disconnect(name):
+    c = conf(name)
+    run('systemctl', 'disable', '--now', *units(name))
+    run('systemctl', 'stop', 'dav-agenda@%s.service' % name, 'dav-agenda-sync@%s.service' % name)
+    sql(c['bd'], 'DELETE FROM dav_agenda_accounts WHERE name=%s; ' % quote(name) + ' '.join('DROP TABLE IF EXISTS %s%s;' % (c['prefix'], t) for t in TABLES))
+    for t in TABLES:      # one by one: a missing one must not stop the others
+        run('mariadb', c['bd'], data="REVOKE ALL PRIVILEGES ON %s%s FROM 'dav-agenda'@localhost" % (c['prefix'], t))
+    for f in ('config.json', 'key'):
+        try:
+            os.remove('%s/%s/%s' % (ETC, name, f))
+        except FileNotFoundError:
+            pass
+    try:
+        os.rmdir('%s/%s' % (ETC, name))
+    except OSError:
+        pass
+    print('%s is disconnected. The contacts stay in the webmail, and nothing was touched on the server' % name)
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(prog='dav-agenda', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('what', choices=['connect', 'status', 'sync', 'books', 'log', 'disconnect'])
+    p.add_argument('name_', nargs='?', metavar='NAME')
+    p.add_argument('number', nargs='?', type=int, metavar='N')
+    for x in ('--name', '--user', '--url', '--contacts-url', '--login', '--zone'):
+        p.add_argument(x)
+    o = p.parse_args()
+    sys.stdout.reconfigure(line_buffering=True)
+    if os.geteuid() != 0:
+        raise Stop('Run it as root')
+    if o.what == 'connect':
+        return connect(o)
+    if o.what == 'status' and not o.name_:
+        L = names()
+        if not L:
+            print('No account is connected yet. Try: dav-agenda connect')
+        return max([how(n) for n in L] or [0])
+    if not o.name_:
+        raise Stop('Which one? ' + ', '.join(names()))
+    return {'status': lambda: how(o.name_), 'sync': lambda: sync(o.name_), 'books': lambda: books(o.name_, o.number), 'log': lambda: log(o.name_), 'disconnect': lambda: disconnect(o.name_)}[o.what]()
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except Stop as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except BrokenPipeError:      # dav-agenda log NAME | head
+        os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+        sys.exit(0)

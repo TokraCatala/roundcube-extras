@@ -1,0 +1,6 @@
+<?php
+
+// Copy this file to config.inc.php and change what you need. Who has a calendar is not set here: use the command dav-agenda
+
+// First day of the week: 1 Monday, 0 Sunday, 6 Saturday
+$config['dav_agenda_first_day'] = 1;

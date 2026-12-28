@@ -1,0 +1,16 @@
+/* snooze_mail v1.0 — takes the colours of the theme if it defines them (--of-...); otherwise, its own, for Elastic, light and dark */
+.sn-line, .sn-menu { --a: var(--of-text, #242424); --q: var(--of-text-3, #5c5c5c); --b: var(--of-divider, #dee2e6); --h: var(--of-surface-hover, #eef1f3); --f: var(--of-accent, #0b6aa2); }
+html.dark-mode .sn-line, html.dark-mode .sn-menu { --a: var(--of-text, #e4e8ea); --q: var(--of-text-3, #e4e8ea); --b: var(--of-divider, #4d5a61); --h: var(--of-surface-hover, #36434a); --f: var(--of-accent, #6cc0f0); }
+a.button.sn-button:before, a.sn-button:before { content: "\f017"; }
+#folderlist-content li.mailbox.sn-folder > a:before, #mailboxlist li.mailbox.sn-folder > a:before { content: "\f017"; }
+.sn-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .875rem; }
+/* Elastic turns these lines into notices (.ui.alert), with a colour of their own that cannot be read in the dark */
+:root body #sn-line { color: var(--a); opacity: 1; }
+.sn-text { flex: 1 1 14rem; }
+.sn-menu { list-style: none; margin: 0 0 12px; padding: 0; }
+.sn-menu .sn-op { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--b); border-radius: 0; background: none; color: var(--a); font: inherit; text-align: left; cursor: pointer; }
+.sn-menu .sn-op:hover, .sn-menu .sn-op:focus { background: var(--h); color: var(--a); box-shadow: none; }
+.sn-menu .sn-op:focus-visible { outline: 2px solid var(--f); outline-offset: -2px; }
+.sn-quan { color: var(--q); white-space: nowrap; }
+.sn-altra { display: block; margin: 0; color: inherit; }
+.sn-altra input { margin-top: 4px; }

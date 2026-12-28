@@ -1,0 +1,112 @@
+#!/usr/bin/python3
+"""snooze-return 1.0 — puts back in the inbox the snoozed messages whose time has come (snooze_mail plugin for Roundcube)
+
+  snooze-return            those that are due now
+  snooze-return --list     what is waiting, and when it comes back (never the subject)
+
+It runs as root on the Dovecot server, every five minutes (snooze-return.timer). Settings, in /etc/default/snooze-return:
+  FOLDER=Snoozed           the same as snooze_mail_folder in the plugin
+  USERS=                   empty: all users Dovecot can list. Otherwise, separated by spaces
+
+The arrival date of each message is the day it must come back minus ten years: Dovecot does not accept dates in the future.
+An identical copy is saved in the inbox, unread and with the current date, and only then the other one is deleted.
+License: GPL-3.0-or-later
+"""
+import json, os, re, subprocess, sys, time
+OFFSET = 315360000      # the same number is in the plugin
+KEEP = {'\\Answered', '\\Flagged', '$Forwarded'}
+
+
+def settings(path='/etc/default/snooze-return'):
+    s = {'FOLDER': 'Snoozed', 'USERS': ''}
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                m = re.match(r'\s*(FOLDER|USERS)=(.*)', line)
+                if m:
+                    s[m.group(1)] = m.group(2).strip().strip('"\'')
+    except FileNotFoundError:
+        pass
+    return s
+
+
+def adm(*args, data=None):
+    return subprocess.run(['doveadm', *args], capture_output=True, input=data, timeout=120, **({} if data is not None else {'stdin': subprocess.DEVNULL}))
+
+
+def rows(r):
+    """doveadm -f json prints one list; with -A some users may fail (they have no such folder) and that is fine"""
+    try:
+        return json.loads(r.stdout.decode('utf-8', 'replace') or '[]')
+    except ValueError:
+        return []
+
+
+def users(s):
+    """Only those who have something waiting: one single call for the whole server"""
+    if s['USERS']:
+        L = s['USERS'].split()
+        return [u for u in L if any(str(x.get('messages', '0')) != '0' for x in rows(adm('-f', 'json', 'mailbox', 'status', '-u', u, 'messages', s['FOLDER'])))]
+    return sorted({x['username'] for x in rows(adm('-f', 'json', 'mailbox', 'status', '-A', 'messages', s['FOLDER'])) if x.get('username') and str(x.get('messages', '0')) != '0'})
+
+
+def waiting(u, folder):
+    for x in rows(adm('-f', 'json', 'fetch', '-u', u, 'uid flags hdr.message-id size.physical date.received.unixtime', 'mailbox', folder, 'ALL')):
+        try:
+            yield int(x['uid']), int(x['date.received.unixtime']) + OFFSET, set(str(x.get('flags', '')).split()), re.sub(r'\s+', '', str(x.get('hdr.message-id') or '')), int(x['size.physical'])
+        except (KeyError, ValueError):
+            pass
+
+
+def raw(u, folder, uid, size):
+    """The message as it is, byte by byte. None if it is not exactly as long as Dovecot says"""
+    r = adm('-f', 'pager', 'fetch', '-u', u, 'text', 'mailbox', folder, 'uid', str(uid))
+    t = r.stdout
+    return t[6:6 + size] if r.returncode == 0 and size > 0 and t.startswith(b'text:\n') and len(t) >= 6 + size and t[6 + size:] in (b'', b'\n', b'\x0c\n', b'\n\x0c\n') else None
+
+
+def give_back(u, folder, now):
+    done = bad = 0
+    for uid, when, flags, mid, size in list(waiting(u, folder)):
+        if when > now:
+            continue
+        text = raw(u, folder, uid, size)
+        st = rows(adm('-f', 'json', 'mailbox', 'status', '-u', u, 'uidnext', 'INBOX'))
+        nxt = str(st[0].get('uidnext', '')) if st else ''
+        r = adm('save', '-u', u, '-m', 'INBOX', '-r', str(now), data=text) if text else None
+        if r is None or r.returncode:
+            bad += 1
+            print('%s: a message could not be put back%s' % (u, ': ' + r.stderr.decode('utf-8', 'replace').strip()[:200] if r else ''), file=sys.stderr)
+            continue
+        keep = sorted(KEEP & flags)
+        if keep and nxt.isdigit() and re.fullmatch(r'<[^<>"\\]{3,250}>', mid):
+            adm('flags', 'add', '-u', u, ' '.join(keep), 'mailbox', 'INBOX', 'UID', nxt + ':*', 'HEADER', 'Message-ID', mid)
+        adm('expunge', '-u', u, 'mailbox', folder, 'uid', str(uid))
+        done += 1
+    return done, bad
+
+
+def main():
+    if os.geteuid() != 0:
+        print('It must run as root', file=sys.stderr)
+        return 1
+    s = settings()
+    if sys.argv[1:] == ['--list']:
+        for u in users(s):
+            for _, when, *_ in sorted(waiting(u, s['FOLDER']), key=lambda x: x[1]):
+                print('%s  %s' % (u, time.strftime('%Y-%m-%d %H:%M', time.localtime(when)) if when < time.time() + 800 * 86400 else 'no day set'))
+        return 0
+    if sys.argv[1:]:
+        print(__doc__)
+        return 0 if sys.argv[1:] in (['-h'], ['--help']) else 2
+    wrong = 0
+    for u in users(s):
+        done, bad = give_back(u, s['FOLDER'], int(time.time()))
+        wrong += bad
+        if done:
+            print('%s: %d back in the inbox' % (u, done))
+    return 1 if wrong else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

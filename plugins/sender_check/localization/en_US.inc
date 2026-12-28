@@ -1,0 +1,36 @@
+<?php
+
+$labels['coma'] = '.';
+$labels['titol'] = 'Who wrote this';
+$labels['verificat'] = 'Verified';
+$labels['verificat_ajuda'] = 'It really comes from $domini. This does not mean it can be trusted: a scammer can own a domain too.';
+$labels['noverificat'] = 'Could not be verified';
+$labels['noverificat_ajuda'] = 'The sender\'s domain does not sign its mail, or the signature is not valid.';
+$labels['fals'] = 'Pretending to be $qui';
+$labels['primer'] = 'First time they write to you';
+$labels['primeraqui'] = 'Their first reply to you';
+$labels['conegut1'] = 'They wrote to you once before';
+$labels['conegut'] = 'They wrote to you $n times before';
+$labels['heuescrit'] = ', and you sent them $n';
+$labels['adreca'] = 'To your address $adreca';
+$labels['adreca_ajuda'] = 'If someone you never gave it to writes here, it leaked from where you left it.';
+$labels['baixa'] = 'Unsubscribe';
+$labels['baixa_ajuda'] = 'Opens the newsletter\'s page to stop receiving it';
+$labels['spam_punts'] = 'It is in Junk: the filter gave it $punts points, and the limit is $calen.';
+$labels['spam_fals'] = 'It is in Junk because it is not who it claims to be.';
+$labels['spam_teu'] = 'The filter did not put it here: it was one of your own filters, or you moved it.';
+$labels['m_domini'] = 'The domain it shows says it did not send it.';
+$labels['m_estrenat'] = 'It comes from, or links to, a domain first seen less than a day ago.';
+$labels['m_robat'] = 'It was sent from a computer known to use stolen accounts.';
+$labels['m_phishing'] = 'It looks like a scam to steal passwords.';
+$labels['m_bayes'] = 'It resembles mail you marked as junk.';
+$labels['m_enllac'] = 'It links to a website with a bad reputation.';
+$labels['m_llista'] = 'The sending server is on a blocklist.';
+$labels['m_firma'] = 'The domain does not recognise the sending server.';
+$labels['m_respostes'] = 'If you reply, it goes to a different address.';
+$labels['m_cripto'] = 'It talks about cryptocurrency.';
+$labels['m_diners'] = 'It talks about a lot of money.';
+$labels['m_tld'] = 'It uses a domain ending that is common in junk mail.';
+$labels['m_imatge'] = 'It is almost only an image.';
+$labels['m_majuscules'] = 'The subject is all in capitals.';
+$labels['m_servidor'] = 'The sending server does not identify itself properly.';

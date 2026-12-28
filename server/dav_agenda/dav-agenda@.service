@@ -1,0 +1,41 @@
+# As a user of its own that can do nothing else, without network and without the password of the calendar server
+[Unit]
+Description=Calendar %i: saves the events made in the webmail
+After=mariadb.service
+# then, to the calendar server
+OnSuccess=dav-agenda-sync@%i.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=dav-agenda
+Group=dav-agenda
+Environment=DAV_AGENDA_CONFIG=/etc/dav-agenda/%i/config.json
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/dav-agenda/sync.py --cua
+TimeoutStartSec=60
+MemoryMax=400M
+LogLevelMax=notice
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX
+PrivateNetwork=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+NoExecPaths=/home /tmp /var/tmp /dev/shm /run

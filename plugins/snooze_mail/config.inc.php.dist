@@ -1,0 +1,16 @@
+<?php
+
+// Copy this file to config.inc.php and change what you need.
+
+// The folder where snoozed messages wait. If you change it later, move the messages yourself
+$config['snooze_mail_folder'] = 'Snoozed';
+
+// true if snooze-return.timer runs on the mail server: messages come back even if nobody has the webmail open.
+// false: the webmail brings them back while it is open. (With true, it also does it if the server is twenty minutes late.)
+$config['snooze_mail_worker'] = false;
+
+// Only offer it for accounts on these IMAP servers (as written in imap_host). Empty: for all of them
+$config['snooze_mail_hosts'] = [];
+
+// Folders where the button is off, besides drafts
+$config['snooze_mail_skip'] = [];

@@ -1,0 +1,33 @@
+{
+    "name": "tokracatala/snooze_mail",
+    "type": "roundcube-plugin",
+    "description": "Snooze a message: it leaves the inbox and comes back, as new, on the day you choose",
+    "keywords": [
+        "roundcube",
+        "plugin",
+        "snooze"
+    ],
+    "homepage": "https://github.com/TokraCatala/roundcube-extras",
+    "license": "GPL-3.0-or-later",
+    "version": "1.0.0",
+    "authors": [
+        {
+            "name": "TokraCatala",
+            "homepage": "https://github.com/TokraCatala",
+            "role": "Lead"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/TokraCatala/roundcube-extras/issues",
+        "source": "https://github.com/TokraCatala/roundcube-extras"
+    },
+    "require": {
+        "php": ">=7.4",
+        "roundcube/plugin-installer": ">=0.1.3"
+    },
+    "extra": {
+        "roundcube": {
+            "min-version": "1.6.0"
+        }
+    }
+}

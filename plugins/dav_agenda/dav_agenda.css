@@ -1,0 +1,137 @@
+/* dav_agenda v1.0 — takes the colours of the theme if it defines them; otherwise, those of Elastic */
+#taskmenu a.da-task:before { content: "\f073"; }
+/* A l'ordinador, la barra de dalt seria buida: el títol ja és al costat dels botons */
+html:not(.layout-phone):not(.layout-small) #layout-content:has(> #da-ag) > .header { display: none; }
+html:not(.layout-phone):not(.layout-small) .da-ag { height: 100%; }
+.da-ag { --tv: var(--of-divider, #dee2e6); --tb: var(--of-border, #ced4da); --ts: var(--of-surface, #fff); --t2: var(--of-surface-2, #f7f7f8); --tx: var(--of-text, #242424); --t3: var(--of-text-3, #5c5c5c); --ta: var(--of-accent-text, #0b6aa2); --tf: var(--of-accent, #0b6aa2); --to: var(--of-on-accent, #fff); --th: var(--of-surface-hover, #f1f3f5);
+    display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: calc(100% - 3.2rem); padding: 12px 16px 14px; gap: 10px; color: var(--tx); overflow: hidden; font-size: .875rem; }
+html.dark-mode .da-ag { --tv: var(--of-divider, #3a4449); --tb: var(--of-border, #4d5a61); --ts: var(--of-surface, #21292c); --t2: var(--of-surface-2, #2a3337); --tx: var(--of-text, #e4e8ea); --t3: var(--of-text-3, #a9b4ba); --ta: var(--of-accent-text, #6cc0f0); --tf: var(--of-accent, #1f78ad); --th: var(--of-surface-hover, #2f393e); }
+.da-ag button { font: inherit; }
+.da-ag button:focus-visible, .da-ag input:focus-visible, .da-ag .da-hores:focus-visible { outline: 2px solid var(--tf); outline-offset: 1px; }
+.da-barra, .da-peu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 auto; }
+.da-barra .btn { min-height: 34px; }
+.da-titol { flex: 1 1 auto; margin: 0 6px !important; font-size: 1.15rem !important; font-weight: 600 !important; color: var(--tx) !important; }
+.da-titol::first-letter { text-transform: uppercase; }
+.da-fletxa { width: 36px; padding: 0 0 3px !important; font-size: 1.35rem !important; line-height: 1 !important; }
+.da-fletxa:before { content: none !important; }
+.da-vistes { display: inline-flex; border: 1px solid var(--tb); border-radius: var(--of-radius-s, 4px); overflow: hidden; }
+.da-v { min-height: 32px; padding: 0 14px; border: 0; border-left: 1px solid var(--tb); background: var(--ts); color: var(--tx); cursor: pointer; }
+.da-v:first-child { border-left: 0; }
+.da-v:hover { background: var(--th); }
+.da-v[aria-pressed=true] { background: var(--tf); color: var(--to); font-weight: 600; }
+.da-v:focus-visible { outline-offset: -3px !important; }
+.da-peu { justify-content: space-between; }
+.da-cals { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.da-cal { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; margin: 0; cursor: pointer; color: var(--tx); }
+.da-cal input { accent-color: var(--c); width: 16px; height: 16px; margin: 0; }
+.da-estat { margin: 0; color: var(--t3); }
+.da-estat.mal { padding: 6px 10px; border-radius: var(--of-radius-s, 4px); background: var(--of-warning-soft, #fff4e5); color: var(--of-warning, #8a4b00); }
+.da-decideix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 auto; padding: 8px 12px; border-radius: var(--of-radius-s, 4px); background: var(--of-warning-soft, #fff4e5); color: var(--of-warning, #7a4200); }
+.da-decideix span { flex: 1 1 16rem; }
+html.dark-mode .da-decideix { background: var(--of-warning-soft, #3b2d14); color: var(--of-warning, #f0c27a); }
+.da-cos { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--ts); border: 1px solid var(--tv); border-radius: var(--of-radius-m, 8px); overflow: hidden; }
+.da-buit { margin: auto; padding: 2rem 1rem; text-align: center; color: var(--t3); }
+.da-buit h3 { font-size: 1rem; color: var(--tx); }
+
+/* Una cita: el color del calendari a la vora i una mica al fons. El text sempre és el del tema, i es llegeix en clar i en fosc */
+.da-cita { display: flex; align-items: center; gap: 5px; min-width: 0; height: 22px; margin: 0 3px; padding: 0 6px; border: 0; border-left: 3px solid var(--c); border-radius: 3px; background: color-mix(in srgb, var(--c) 13%, var(--ts)); color: var(--tx); font-size: .78rem !important; line-height: 1.2; text-align: left; white-space: nowrap; overflow: hidden; cursor: pointer; z-index: 1; }
+.da-cita.tot { background: color-mix(in srgb, var(--c) 26%, var(--ts)); font-weight: 600; }
+.da-cita:hover { background: color-mix(in srgb, var(--c) 36%, var(--ts)); }
+.da-cita.ve { border-left-style: dotted; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0; }
+.da-cita.va { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; }
+.da-cita.anullada .da-n, .da-fila.anullada b { text-decoration: line-through; }
+.da-cita.pendent { border-left-style: dashed; }
+.da-h { flex: 0 0 auto; color: var(--tx); opacity: .82; font-variant-numeric: tabular-nums; }
+.da-n { overflow: hidden; text-overflow: ellipsis; }
+
+/* Mes */
+.da-caps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); flex: 0 0 auto; border-bottom: 1px solid var(--tv); background: var(--t2); }
+.da-caps span { padding: 6px 8px; color: var(--t3); font-size: .8rem; }
+.da-quadre { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+.da-set { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: 28px repeat(var(--l), 24px) minmax(0, 1fr); align-items: start; min-height: 0; overflow: hidden; }
+.da-set + .da-set { border-top: 1px solid var(--tv); }
+.da-dia { grid-row: 1 / -1; align-self: stretch; padding: 2px; border-left: 1px solid var(--tv); cursor: pointer; }
+.da-dia:first-child { border-left: 0; }
+.da-dia:hover { background: var(--t2); }
+.da-dia.altre { background: var(--t2); }
+.da-num { min-width: 24px; height: 24px; padding: 0 5px; border: 0; border-radius: 12px; background: none; color: var(--tx); font-size: .82rem !important; cursor: pointer; }
+.da-num:hover { background: var(--th); }
+.da-dia.altre .da-num { color: var(--t3); }
+.da-dia.avui .da-num { background: var(--tf); color: var(--to); font-weight: 600; }
+.da-mes-mes { display: none; }
+button.da-mes { height: 22px; margin: 0 3px; padding: 0 6px; border: 0; border-radius: 3px; background: none; color: var(--ta); font-size: .78rem !important; text-align: left; cursor: pointer; z-index: 1; }
+button.da-mes:hover { text-decoration: underline; }
+
+/* Setmana */
+.da-setcap, .da-settot, .da-setcos { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
+.da-setcap, .da-settot { flex: 0 0 auto; padding-right: var(--barra, 12px); border-bottom: 1px solid var(--tv); background: var(--t2); }
+.da-settot { padding-top: 3px; padding-bottom: 3px; gap: 3px 0; max-height: 96px; overflow-y: auto; }
+.da-esq { grid-column: 1; padding: 2px 6px; color: var(--t3); font-size: .72rem; line-height: 1.15; }
+.da-setdia { min-height: 34px; border: 0; background: none; color: var(--tx); cursor: pointer; }
+.da-setdia:hover { background: var(--th); }
+.da-setdia.avui { color: var(--ta); font-weight: 700; box-shadow: inset 0 -3px 0 var(--tf); }
+.da-hores { flex: 1 1 auto; min-height: 0; overflow-y: scroll; }
+.da-setcos { position: relative; }
+.da-hora { position: absolute; left: 0; width: 50px; margin-top: -8px; text-align: right; color: var(--t3); font-size: .74rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.da-col { position: relative; border-left: 1px solid var(--tv); background-image: linear-gradient(to bottom, var(--tv) 1px, transparent 1px); background-size: 100% 48px; cursor: pointer; }
+.da-col.avui { background-color: color-mix(in srgb, var(--tf) 5%, transparent); }
+.da-cita.bloc { position: absolute; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 0 5px; margin: 0 0 0 1px; padding: 2px 5px; white-space: normal; }
+.da-cita.bloc .da-n { flex: 1 1 auto; font-weight: 600; }
+/* Mitja hora només té una línia: si el nom no hi cap, es talla al costat de l'hora i no a sota */
+.da-cita.bloc.curta { flex-wrap: nowrap; }
+.da-cita.bloc.curta .da-n { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.da-ara { position: absolute; left: 0; right: 0; height: 2px; background: var(--of-danger, #c50f1f); z-index: 2; pointer-events: none; }
+.da-ara:before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+
+/* Llista */
+.da-llista { overflow-y: auto; }
+.da-grup h3 { position: sticky; top: 0; margin: 0; padding: 8px 14px; background: var(--t2); border-bottom: 1px solid var(--tv); color: var(--tx); font-size: .85rem; font-weight: 600; z-index: 1; }
+.da-grup h3::first-letter { text-transform: uppercase; }
+.da-grup.avui h3 { color: var(--ta); }
+.da-grup ul { list-style: none; margin: 0; padding: 0; }
+.da-fila { display: flex; gap: 14px; width: 100%; min-height: 44px; padding: 9px 14px; border: 0; border-left: 4px solid var(--c); border-bottom: 1px solid var(--tv); background: none; color: var(--tx); text-align: left; cursor: pointer; }
+.da-fila:hover { background: var(--th); }
+.da-fila:focus-visible { outline-offset: -2px !important; }
+.da-f-h { flex: 0 0 6.6rem; color: var(--t3); font-variant-numeric: tabular-nums; }
+.da-f-t { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.da-f-l { color: var(--t3); }
+
+/* Finestres */
+.da-fitxa dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.da-fitxa dt { font-weight: 400; color: var(--of-text-3, inherit); opacity: .9; }
+.da-fitxa dd { margin: 0; overflow-wrap: anywhere; }
+.da-quan { margin: 0 0 12px; font-weight: 600; }
+.da-quan::first-letter { text-transform: uppercase; }
+.da-notes { white-space: pre-wrap; }
+.da-av { margin: 10px 0 0; color: var(--of-text-3, inherit); }
+.da-av.mal { color: var(--of-danger, #c50f1f); font-weight: 600; }
+.da-pregunta { margin: 0; } .da-pregunta p { margin: 0 0 6px; } .da-suau { opacity: .8; }
+.da-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
+.da-camp { display: flex; flex-direction: column; gap: 3px; margin: 0; min-width: 0; grid-column: 1 / -1; }
+.da-camp > span { font-size: .8rem; color: var(--of-text-2, inherit); }
+.da-camp[hidden] { display: none; }
+.da-parell { display: flex; gap: 8px; } .da-parell input { flex: 1 1 55%; min-width: 0; } .da-parell input[type=time] { flex: 1 1 45%; } .da-parell input[hidden] { display: none; }
+.da-si { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0; grid-column: 1 / -1; cursor: pointer; } .da-si input { width: 17px; height: 17px; margin: 0; }
+.da-form .da-av { grid-column: 1 / -1; margin: 0; }
+@media (min-width: 640px) { .da-form .da-camp[role=group], .da-form .da-camp:has(select), .da-form .da-camp:has(> input[type=date]) { grid-column: auto; } }
+
+/* Al correu */
+.da-convit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .875rem; }
+:root body #da-convit { color: var(--of-text, inherit); opacity: 1; }
+.da-c-text { flex: 1 1 14rem; } .da-c-quan { display: block; opacity: .85; } .da-c-quan::first-letter { text-transform: uppercase; } .da-c-fet { font-weight: 600; }
+
+/* Mòbil */
+@media (max-width: 639px) {
+    .da-ag { padding: 8px 8px 10px; gap: 8px; }
+    .da-titol { flex-basis: 100%; order: -1; }
+    .da-vistes { margin-left: auto; }
+    .da-barra .btn, .da-v { min-height: 40px; }
+    .da-set { grid-template-rows: minmax(0, 1fr); }
+    .da-dia { display: flex; flex-direction: column; align-items: center; }
+    .da-num { min-width: 32px; height: 32px; border-radius: 16px; }
+    .da-punts { display: flex; gap: 3px; margin-top: 2px; } .da-punts i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+    .da-caps span { padding: 5px 0; text-align: center; }
+    .da-f-h { flex-basis: 5.4rem; }
+    .da-estat { flex: 1 1 100%; }
+}
+@media (forced-colors: active) { .da-cita, .da-fila { border: 1px solid; } .da-dia.avui .da-num, .da-v[aria-pressed=true] { outline: 2px solid; } }

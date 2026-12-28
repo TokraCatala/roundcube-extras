@@ -1,0 +1,27 @@
+<?php
+
+// Copy this file to config.inc.php and change what you need.
+
+// Who tells if a sender is verified. Set it only if YOUR OWN server writes that header on ALL incoming mail:
+// otherwise anybody could write it for you.
+//   ''              nobody: the line only says if it is the first time they write to you
+//   'spamassassin'  the X-Spam-Status header. It also explains why a message is in Junk
+//   'authres'       the Authentication-Results header (OpenDKIM, OpenDMARC, Rspamd…). Needs sender_check_authserv_id
+$config['sender_check_source'] = '';
+
+// Only for 'authres': the name your server puts first in Authentication-Results, usually its hostname
+$config['sender_check_authserv_id'] = '';
+
+// IMAP servers whose headers are yours, as written in imap_host. In any other account, only the first time is shown
+$config['sender_check_hosts'] = ['localhost', '127.0.0.1', '::1'];
+
+// true: say which of your addresses the message was sent to (X-Original-To).
+// Postfix writes it when it delivers by itself (local, virtual, pipe), but not through LMTP
+$config['sender_check_original_to'] = false;
+
+// Your own SpamAssassin rules that explain why a message is in Junk: regular expression => text
+// $config['sender_check_rules'] = ['/^MY_RULE$/' => 'It is on our own list.'];
+$config['sender_check_rules'] = [];
+
+// Your own SpamAssassin rules that mean "pretends to be SOMEONE". The first group is the name: '/^MY_FAKE_(\\w+)$/'
+$config['sender_check_impersonation'] = '';

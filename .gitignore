@@ -1,0 +1,3 @@
+# config.inc.php is written by install.sh or by you
+plugins/*/config.inc.php
+__pycache__/
