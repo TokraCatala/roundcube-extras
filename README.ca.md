@@ -1,4 +1,4 @@
-# roundcube-extras
+# tk-roundcube-extras
 
 Tres connectors per al [Roundcube](https://roundcube.net) 1.6 i 1.7, i un instal·lador que pregunta per cadascun, perquè només hi posis els que vols.
 
@@ -19,8 +19,8 @@ Van amb el tema Elastic, clar i fosc, a l'ordinador i al mòbil, i també amb el
 Al servidor on hi ha el Roundcube:
 
 ```
-git clone https://github.com/TokraCatala/roundcube-extras.git
-cd roundcube-extras
+git clone https://github.com/TokraCatala/tk-roundcube-extras.git
+cd tk-roundcube-extras
 sudo ./install.sh
 ```
 

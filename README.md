@@ -1,4 +1,4 @@
-# roundcube-extras
+# tk-roundcube-extras
 
 Three plugins for [Roundcube](https://roundcube.net) 1.6 and 1.7, and an installer that asks about each one, so you only get the ones you want.
 
@@ -19,8 +19,8 @@ They work with the Elastic skin, light and dark, on a computer and on a phone, a
 On the server where Roundcube is:
 
 ```
-git clone https://github.com/TokraCatala/roundcube-extras.git
-cd roundcube-extras
+git clone https://github.com/TokraCatala/tk-roundcube-extras.git
+cd tk-roundcube-extras
 sudo ./install.sh
 ```
 

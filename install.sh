@@ -1,5 +1,5 @@
 #!/bin/bash
-# roundcube-extras — installs, updates and removes the plugins you choose
+# tk-roundcube-extras — installs, updates and removes the plugins you choose
 #
 #   sudo ./install.sh                      asks about each one
 #   sudo ./install.sh snooze_mail          only that one (or several: sender_check snooze_mail dav_agenda)

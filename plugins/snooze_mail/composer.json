@@ -7,7 +7,7 @@
         "plugin",
         "snooze"
     ],
-    "homepage": "https://github.com/TokraCatala/roundcube-extras",
+    "homepage": "https://github.com/TokraCatala/tk-roundcube-extras",
     "license": "GPL-3.0-or-later",
     "version": "1.0.0",
     "authors": [
@@ -18,8 +18,8 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/TokraCatala/roundcube-extras/issues",
-        "source": "https://github.com/TokraCatala/roundcube-extras"
+        "issues": "https://github.com/TokraCatala/tk-roundcube-extras/issues",
+        "source": "https://github.com/TokraCatala/tk-roundcube-extras"
     },
     "require": {
         "php": ">=7.4",
