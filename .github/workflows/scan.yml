@@ -1,0 +1,68 @@
+# Looks for security mistakes in the code, on each change and once a week. The results are in Security > Code scanning.
+# CodeQL reads Python, JavaScript and the workflows, but not PHP: Semgrep covers PHP (and the installer).
+name: Code scanning
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  semgrep:
+    name: Semgrep (PHP and installer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RULES_COMMIT: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Semgrep and its public rules, both pinned
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q semgrep==1.190.0
+          git init -q /tmp/rules
+          git -C /tmp/rules fetch -q --depth 1 https://github.com/semgrep/semgrep-rules "$RULES_COMMIT"
+          git -C /tmp/rules checkout -q FETCH_HEAD
+
+      - name: Scan
+        run: |
+          /tmp/venv/bin/semgrep scan --metrics=off --disable-version-check \
+            --config /tmp/rules/php --config /tmp/rules/bash \
+            --sarif --output /tmp/semgrep.sarif .
+
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: /tmp/semgrep.sarif
+          category: semgrep
